@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>課題2：現在位置を表示するアプリ</title>
+  <style>
+    body { font-family: sans-serif; margin: 16px; color: #102c49; }
+    h1 { font-size: 1.5rem; margin-bottom: 8px; }
+    #map { height: 500px; max-height: 65vh; width: 100%; border-radius: 8px; }
+    button {
+      font: inherit;
+      padding: 10px 16px;
+      margin: 4px 4px 10px 0;
+      background-color: #0284c7;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:hover { background-color: #0369a1; }
+    #out {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 0.95rem;
+      margin: 4px 0 12px;
+      color: #334155;
+    }
+  </style>
+</head>
+<body>
+  <nav><a href="index.html">演習一覧に戻る</a></nav>
+  <h1>課題2：現在位置を表示するアプリ</h1>
+  <button onclick="showPosition()">現在位置を表示</button>
+  <p id="out" aria-live="polite">ボタンを押すと、現在位置と誤差の範囲（水色の円）が表示されます。</p>
+  <div id="maps-key-panel"></div>
+  <div id="map"></div>
+  <script>
+    let map, marker, accuracyCircle, infoWindow;
+
+    function initMap() {
+      map = new google.maps.Map(document.getElementById("map"), {
+        center: { lat: 38.2618, lng: 140.87907 },
+        zoom: 15,
+        mapId: "DEMO_MAP_ID"
+      });
+      marker = new google.maps.marker.AdvancedMarkerElement({
+        map: map,
+        position: { lat: 38.2618, lng: 140.87907 },
+        title: "現在地"
+      });
+      infoWindow = new google.maps.InfoWindow();
+    }
+
+    function showError(e) {
+      document.getElementById("out").textContent = "位置取得エラー：" + e.message;
+    }
+
+    function showPosition() {
+      if (!map || !marker) {
+        document.getElementById("out").textContent = "地図の読み込み完了後に実行してください。";
+        return;
+      }
+      if (!navigator.geolocation) {
+        document.getElementById("out").textContent = "このブラウザでは位置情報を取得できません。";
+        return;
+      }
+
+      document.getElementById("out").textContent = "現在位置を取得中...";
+
+      navigator.geolocation.getCurrentPosition(p => {
+        const pos = { lat: p.coords.latitude, lng: p.coords.longitude };
+        const acc = Math.round(p.coords.accuracy);
+
+        marker.position = pos;
+        map.panTo(pos);
+        map.setZoom(16);
+
+        // 誤差範囲を示す水色の円を更新
+        if (accuracyCircle) {
+          accuracyCircle.setCenter(pos);
+          accuracyCircle.setRadius(p.coords.accuracy);
+        } else {
+          accuracyCircle = new google.maps.Circle({
+            map: map,
+            center: pos,
+            radius: p.coords.accuracy,
+            fillColor: "#38BDF8",
+            fillOpacity: 0.25,
+            strokeColor: "#0284C7",
+            strokeWeight: 2
+          });
+        }
+
+        // ピンに吹き出しを表示
+        infoWindow.setContent(
+          "<strong>現在地</strong><br>" +
+          "緯度: " + pos.lat.toFixed(6) + "<br>" +
+          "経度: " + pos.lng.toFixed(6) + "<br>" +
+          "精度: 約 " + acc + " m"
+        );
+        infoWindow.open({ anchor: marker, map: map });
+
+        document.getElementById("out").textContent =
+          "緯度 " + pos.lat.toFixed(6) + ", 経度 " + pos.lng.toFixed(6) + " / 精度 約 " + acc + " m";
+      }, showError, { enableHighAccuracy: true, timeout: 15000 });
+    }
+  </script>
+  <!-- Demo Keyはブラウザ内に保持し、公開HTMLには記述しない -->
+  <script src="./maps-loader.js"></script>
+</body>
+</html>
