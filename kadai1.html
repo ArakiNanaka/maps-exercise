@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>課題1：任意の地点を結ぶ軌跡</title>
+  <style>
+    body { font-family: sans-serif; margin: 16px; color: #102c49; }
+    h1 { font-size: 1.5rem; margin-bottom: 8px; }
+    #map { height: 500px; max-height: 65vh; width: 100%; border-radius: 8px; }
+    .note { font-size: 0.9rem; margin: 8px 0 12px; color: #334155; }
+  </style>
+</head>
+<body>
+  <nav><a href="index.html">演習一覧に戻る</a></nav>
+  <h1>課題1：任意の地点を結ぶ軌跡</h1>
+  <p class="note">仙台駅周辺（緑の円）から五橋駅を経て、連坊駅（赤の円）までを結ぶルートです。ピンをクリックすると駅名が表示されます。</p>
+  <div id="maps-key-panel"></div>
+  <div id="map"></div>
+  <script>
+    let map;
+
+    function initMap() {
+      // 1. 結びたい地点の座標と名前
+      const points = [
+        { lat: 38.2618,  lng: 140.87907, name: "スタート：仙台駅周辺" },
+        { lat: 38.2512,  lng: 140.8813,  name: "経由地：五橋駅" },
+        { lat: 38.2484,  lng: 140.8965,  name: "ゴール：連坊駅" }
+      ];
+
+      map = new google.maps.Map(document.getElementById("map"), {
+        center: { lat: points[0].lat, lng: points[0].lng },
+        zoom: 14,
+        mapId: "DEMO_MAP_ID"
+      });
+
+      const infoWindow = new google.maps.InfoWindow();
+      const bounds = new google.maps.LatLngBounds();
+
+      // 2. 全地点にマーカーを配置し、クリックで駅名を表示
+      points.forEach((pt) => {
+        const pos = { lat: pt.lat, lng: pt.lng };
+        bounds.extend(pos);
+
+        const m = new google.maps.marker.AdvancedMarkerElement({
+          map: map,
+          position: pos,
+          title: pt.name
+        });
+
+        m.addListener("click", () => {
+          infoWindow.setContent(pt.name);
+          infoWindow.open({ anchor: m, map: map });
+        });
+      });
+
+      // 3. 軌跡の線（水色）
+      const path = points.map((pt) => ({ lat: pt.lat, lng: pt.lng }));
+      new google.maps.Polyline({
+        map: map,
+        path: path,
+        strokeColor: "#38BDF8", // 水色
+        strokeOpacity: 0.9,
+        strokeWeight: 6
+      });
+
+      // 4. スタート地点とゴール地点に円を追加
+      const start = points[0];
+      const goal = points[points.length - 1];
+
+      new google.maps.Circle({
+        map: map,
+        center: { lat: start.lat, lng: start.lng },
+        radius: 100,
+        fillColor: "#10B981",
+        fillOpacity: 0.25,
+        strokeColor: "#059669",
+        strokeWeight: 2
+      });
+
+      new google.maps.Circle({
+        map: map,
+        center: { lat: goal.lat, lng: goal.lng },
+        radius: 100,
+        fillColor: "#EF4444",
+        fillOpacity: 0.25,
+        strokeColor: "#DC2626",
+        strokeWeight: 2
+      });
+
+      // 軌跡全体が収まる範囲に自動調整
+      map.fitBounds(bounds, 50);
+    }
+  </script>
+  <!-- Demo Keyはブラウザ内に保持し、公開HTMLには記述しない -->
+  <script src="./maps-loader.js"></script>
+</body>
+</html>
